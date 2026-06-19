@@ -1,0 +1,98 @@
+@using RealTimeChatApp.Models
+@{
+    var activeSection = ViewBag.ActiveSection as string ?? "chats";
+    var activeChatUserId = ViewBag.ActiveChatUserId as int?;
+    var activeGroupId = ViewBag.ActiveGroupId as int?;
+    var onlineUsers = ViewBag.OnlineUsers as IEnumerable<User> ?? Enumerable.Empty<User>();
+    var groups = ViewBag.Groups as IEnumerable<Group> ?? Enumerable.Empty<Group>();
+    var userName = ViewBag.UserName as string ?? "User";
+}
+
+<aside class="chat-sidebar">
+    <div class="chat-sidebar-header">
+        <div class="chat-user-info">
+            <div class="chat-avatar chat-avatar-self">@userName.Substring(0, 1).ToUpper()</div>
+            <div>
+                <div class="chat-sidebar-title">@userName</div>
+                <div class="chat-sidebar-subtitle">Online</div>
+            </div>
+        </div>
+        <a asp-controller="Account" asp-action="Logout" class="btn btn-sm btn-outline-danger">Logout</a>
+    </div>
+
+    <div class="chat-tabs">
+        <button type="button" class="chat-tab @(activeSection == "chats" ? "active" : "")" data-tab="chats">Chats</button>
+        <button type="button" class="chat-tab @(activeSection == "groups" ? "active" : "")" data-tab="groups">Groups</button>
+        <button type="button" class="chat-tab @(activeSection == "broadcast" ? "active" : "")" data-tab="broadcast">Broadcast</button>
+    </div>
+
+    <div class="chat-tab-panel @(activeSection == "chats" ? "active" : "")" id="tab-chats">
+        <div class="chat-panel-label">All Users</div>
+        <ul class="chat-list" id="onlineUsersList">
+            @if (!onlineUsers.Any())
+            {
+                <li class="chat-empty">No other users found.</li>
+            }
+            @foreach (var user in onlineUsers)
+            {
+                <li>
+                    <a href="/Chat/PrivateChat?receiverId=@user.UserId"
+                       class="chat-list-item @(activeChatUserId == user.UserId ? "active" : "")"
+                       id="user-li-@user.UserId">
+                        <div class="chat-avatar">@user.UserName.Substring(0, 1).ToUpper()</div>
+                        <div class="chat-list-body">
+                            <div class="chat-list-name">@user.UserName</div>
+                            <div class="chat-list-preview">@(user.IsOnline ? "Online" : "Offline")</div>
+                        </div>
+                        @if (user.IsOnline)
+                        {
+                            <span class="online-dot" title="Online"></span>
+                        }
+                        else
+                        {
+                            <span class="offline-dot" title="Offline"></span>
+                        }
+                    </a>
+                </li>
+            }
+        </ul>
+    </div>
+
+    <div class="chat-tab-panel @(activeSection == "groups" ? "active" : "")" id="tab-groups">
+        <div class="chat-panel-label d-flex justify-content-between align-items-center">
+            <span>Your groups</span>
+            <button class="btn btn-sm btn-link text-primary p-0 text-decoration-none fw-bold" onclick="openCreateGroupModal()" title="Create Group">+ New</button>
+        </div>
+        <ul class="chat-list" id="groupsList">
+            @if (!groups.Any())
+            {
+                <li class="chat-empty">No groups yet. Create one above.</li>
+            }
+            @foreach (var group in groups)
+            {
+                <li>
+                    <a href="/Chat/GroupChat?groupId=@group.GroupId"
+                       class="chat-list-item @(activeGroupId == group.GroupId ? "active" : "")"
+                       id="group-li-@group.GroupId">
+                        <div class="chat-avatar chat-avatar-group">@group.GroupName.Substring(0, 1).ToUpper()</div>
+                        <div class="chat-list-body">
+                            <div class="chat-list-name">@group.GroupName</div>
+                            <div class="chat-list-preview">Group chat</div>
+                        </div>
+                    </a>
+                </li>
+            }
+        </ul>
+    </div>
+
+    <div class="chat-tab-panel @(activeSection == "broadcast" ? "active" : "")" id="tab-broadcast">
+        <div class="chat-panel-label">Public channel</div>
+        <a href="/Chat/Broadcast" class="chat-list-item broadcast-entry @(activeSection == "broadcast" ? "active" : "")">
+            <div class="chat-avatar chat-avatar-broadcast">📢</div>
+            <div class="chat-list-body">
+                <div class="chat-list-name">Broadcast Room</div>
+                <div class="chat-list-preview">Messages visible to everyone online</div>
+            </div>
+        </a>
+    </div>
+</aside>

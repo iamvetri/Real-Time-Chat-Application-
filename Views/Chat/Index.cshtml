@@ -1,0 +1,21 @@
+@model dynamic
+@{
+    ViewData["Title"] = "Chats";
+}
+
+<div class="chat-app chat-app-index">
+    <partial name="_ChatSidebar" />
+    <section class="chat-main">
+        <div class="chat-welcome">
+            <div class="chat-welcome-icon">💬</div>
+            <h2>Your Messages</h2>
+            <p>Select a user from <strong>Chats</strong>, open a <strong>Group</strong>, or join the <strong>Broadcast</strong> room.</p>
+        </div>
+    </section>
+</div>
+
+<input type="hidden" id="currentUserId" value="@ViewBag.UserId" />
+
+@section Scripts {
+    <script src="~/js/chat.js" asp-append-version="true"></script>
+}

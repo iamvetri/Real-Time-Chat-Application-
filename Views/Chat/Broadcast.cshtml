@@ -1,0 +1,58 @@
+@model IEnumerable<RealTimeChatApp.Models.BroadcastMessage>
+@{
+    ViewData["Title"] = "Broadcast";
+    var senderNames = ViewBag.SenderNames as Dictionary<int, string> ?? new Dictionary<int, string>();
+}
+
+<div class="chat-app chat-app-chat">
+    <partial name="_ChatSidebar" />
+    <section class="chat-main">
+        <div class="chat-header">
+            <a href="/Chat/Index" class="chat-back-btn d-md-none me-2 text-decoration-none text-dark fs-5" title="Back to users">
+                &#8592;
+            </a>
+            <div class="chat-avatar chat-avatar-broadcast">📢</div>
+            <div>
+                <div class="chat-header-name">Broadcast Room</div>
+                <div class="chat-header-status">Everyone can see these messages</div>
+            </div>
+        </div>
+
+        <div class="chat-messages" id="chatBox">
+            <ul id="messagesList" class="message-list">
+                @foreach (var msg in Model)
+                {
+                    bool isSelf = ViewBag.UserId != null && msg.SenderId == (int)ViewBag.UserId;
+                    var senderName = isSelf ? "You" : (senderNames.ContainsKey(msg.SenderId) ? senderNames[msg.SenderId] : $"User {msg.SenderId}");
+                    var itemClass = isSelf ? "message-self" : "message-broadcast";
+                    var bubbleClass = isSelf ? "bubble-broadcast-self" : "bubble-broadcast";
+
+                    <li class="message-item @itemClass">
+                        <div class="message-bubble @bubbleClass">
+                            <div class="message-author">@senderName</div>
+                            <div class="message-text">@msg.MessageText</div>
+                            <div class="message-meta">
+                                <span class="message-time" title="@msg.SentDate.ToString("dd MMM yyyy, hh:mm:ss tt")">
+                                    @msg.SentDate.ToString("hh:mm tt")
+                                </span>
+                            </div>
+                        </div>
+                    </li>
+                }
+            </ul>
+        </div>
+
+        <div class="chat-composer">
+            <form id="broadcastMessageForm" class="chat-composer-form">
+                <input type="hidden" id="currentUserId" value="@ViewBag.UserId" />
+                <input type="hidden" id="isBroadcastPage" value="true" />
+                <input type="text" id="messageInput" class="form-control" placeholder="Broadcast a message..." required autocomplete="off" />
+                <button type="button" id="sendBroadcastMessageBtn" class="btn btn-danger chat-send-btn">Send</button>
+            </form>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <script src="~/js/chat.js" asp-append-version="true"></script>
+}

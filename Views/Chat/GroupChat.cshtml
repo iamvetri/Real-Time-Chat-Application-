@@ -1,0 +1,157 @@
+@model IEnumerable<RealTimeChatApp.Models.GroupMessage>
+@{
+    ViewData["Title"] = "Group - " + ViewBag.GroupName;
+    var senderNames = ViewBag.SenderNames as Dictionary<int, string> ?? new Dictionary<int, string>();
+}
+
+<div class="chat-app chat-app-chat">
+    <partial name="_ChatSidebar" />
+    <section class="chat-main">
+        <div class="chat-header" style="cursor: pointer;" onclick="openGroupManagement()">
+            <a href="/Chat/Index" class="chat-back-btn d-md-none me-2 text-decoration-none text-dark fs-5" title="Back to users" onclick="event.stopPropagation();">
+                &#8592;
+            </a>
+            <div class="chat-avatar chat-avatar-group">@(((string)ViewBag.GroupName).Substring(0, 1).ToUpper())</div>
+            <div class="flex-grow-1">
+                <div class="chat-header-name" id="chatHeaderGroupName">@ViewBag.GroupName</div>
+                <div class="chat-header-status">
+                    @(((IEnumerable<RealTimeChatApp.Models.GroupMember>)ViewBag.GroupMembers).Count()) members
+                    @if(ViewBag.IsAdmin) { <span class="badge bg-warning text-dark ms-1">Admin</span> }
+                </div>
+            </div>
+            <div class="chat-header-actions">
+                <button class="btn btn-sm btn-light rounded-circle" title="Group Info">⋮</button>
+            </div>
+        </div>
+
+        <div class="chat-messages" id="chatBox">
+            <ul id="messagesList" class="message-list">
+                @foreach (var msg in Model)
+                {
+                    var isSelf = msg.SenderId == ViewBag.UserId;
+                    var senderName = isSelf ? "You" : (senderNames.ContainsKey(msg.SenderId) ? senderNames[msg.SenderId] : $"User {msg.SenderId}");
+                    <li class="message-item @(isSelf ? "message-self" : "message-other")">
+                        <div class="message-bubble @(isSelf ? "bubble-group-self" : "bubble-group-other")">
+                            <div class="message-author">@senderName</div>
+                            <div class="message-text">@msg.MessageText</div>
+                            <div class="message-meta">
+                                <span class="message-time" title="@msg.SentDate.ToString("dd MMM yyyy, hh:mm:ss tt")">
+                                    @msg.SentDate.ToString("hh:mm tt")
+                                </span>
+                            </div>
+                        </div>
+                    </li>
+                }
+            </ul>
+        </div>
+
+        <div class="chat-composer">
+            <form id="groupMessageForm" class="chat-composer-form">
+                <input type="hidden" id="currentUserId" value="@ViewBag.UserId" />
+                <input type="hidden" id="groupId" value="@ViewBag.GroupId" />
+                <input type="hidden" id="currentUserName" value="@ViewBag.UserName" />
+                <input type="text" id="messageInput" class="form-control" placeholder="Message the group..." required autocomplete="off" />
+                <button type="button" id="sendGroupMessageBtn" class="btn btn-info text-white chat-send-btn">Send</button>
+            </form>
+        </div>
+    </section>
+
+    <!-- Group Management Sidebar/Drawer -->
+    <section class="group-management-panel" id="groupManagementPanel">
+        <div class="group-management-header">
+            <button class="btn-close" onclick="closeGroupManagement()"></button>
+            <h5 class="m-0 ms-3">Group Info</h5>
+        </div>
+        
+        <div class="group-management-body">
+            <div class="text-center mb-4">
+                <div class="chat-avatar chat-avatar-group mx-auto" style="width: 120px; height: 120px; font-size: 3rem;">
+                    @(((string)ViewBag.GroupName).Substring(0, 1).ToUpper())
+                </div>
+                <h4 class="mt-3 mb-1" id="panelGroupName">@ViewBag.GroupName</h4>
+                
+                @if (ViewBag.IsAdmin)
+                {
+                    <div class="d-flex justify-content-center gap-2 mt-2">
+                        <button class="btn btn-sm btn-outline-primary" onclick="promptEditGroupName()">Edit Name</button>
+                    </div>
+                }
+            </div>
+
+            <div class="chat-panel-label mb-2 d-flex justify-content-between align-items-center">
+                <span>Members (@(((IEnumerable<RealTimeChatApp.Models.GroupMember>)ViewBag.GroupMembers).Count()))</span>
+                @if (ViewBag.IsAdmin)
+                {
+                    <button class="btn btn-sm btn-link text-primary p-0 text-decoration-none fw-bold" onclick="openAddMemberModal()">+ Add</button>
+                }
+            </div>
+
+            <ul class="chat-list" id="groupMembersList">
+                @foreach (var member in ViewBag.GroupMembers)
+                {
+                    var isSelf = member.UserId == ViewBag.UserId;
+                    <li class="chat-list-item" id="member-li-@member.UserId">
+                        <div class="chat-avatar" style="width: 40px; height: 40px;">@member.UserName.Substring(0,1).ToUpper()</div>
+                        <div class="chat-list-body">
+                            <div class="chat-list-name">
+                                @(isSelf ? "You" : member.UserName)
+                                @if (member.IsAdmin)
+                                {
+                                    <span class="badge bg-warning text-dark ms-1" style="font-size: 0.6rem;">Admin</span>
+                                }
+                            </div>
+                        </div>
+                        @if (ViewBag.IsAdmin && !isSelf)
+                        {
+                            <div class="dropdown">
+                                <button class="btn btn-sm btn-light rounded-circle p-1" data-bs-toggle="dropdown">⋮</button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                    <li><button class="dropdown-item" onclick="setGroupAdmin(@member.UserId, @(member.IsAdmin ? "false" : "true"))">@(member.IsAdmin ? "Remove Admin" : "Make Admin")</button></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><button class="dropdown-item text-danger" onclick="removeGroupMember(@member.UserId)">Remove Member</button></li>
+                                </ul>
+                            </div>
+                        }
+                    </li>
+                }
+            </ul>
+
+            <div class="mt-4 border-top pt-3">
+                <button class="btn btn-outline-danger w-100 mb-2" onclick="leaveGroup()">
+                    <i class="me-2"></i> Leave Group
+                </button>
+                @if (ViewBag.IsAdmin)
+                {
+                    <button class="btn btn-danger w-100" onclick="deleteGroup()">
+                        <i class="me-2"></i> Delete Group
+                    </button>
+                }
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- Add Member Modal -->
+<div class="modal fade" id="addMemberModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Member</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <select class="form-select" id="newMemberSelect">
+                    <option value="">Loading users...</option>
+                </select>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="submitAddMember()">Add to Group</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/chat.js" asp-append-version="true"></script>
+}

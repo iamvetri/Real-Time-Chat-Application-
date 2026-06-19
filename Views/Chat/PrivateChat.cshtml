@@ -1,0 +1,54 @@
+@model IEnumerable<RealTimeChatApp.Models.PrivateMessage>
+@{
+    ViewData["Title"] = "Chat with " + ViewBag.ReceiverName;
+}
+
+<div class="chat-app chat-app-chat">
+    <partial name="_ChatSidebar" />
+    <section class="chat-main">
+        <div class="chat-header">
+            <a href="/Chat/Index" class="chat-back-btn d-md-none me-2 text-decoration-none text-dark fs-5" title="Back to users">
+                &#8592;
+            </a>
+            <div class="chat-avatar">@(((string)ViewBag.ReceiverName).Substring(0, 1).ToUpper())</div>
+            <div>
+                <div class="chat-header-name">@ViewBag.ReceiverName</div>
+                <div class="chat-header-status">Private chat</div>
+            </div>
+        </div>
+
+        <div class="chat-messages" id="chatBox">
+            <ul id="messagesList" class="message-list">
+                @foreach (var msg in Model)
+                {
+                    var isSelf = msg.SenderId == ViewBag.UserId;
+                    <li class="message-item @(isSelf ? "message-self" : "message-other")">
+                        <div class="message-bubble @(isSelf ? "bubble-self" : "bubble-other")">
+                            <div class="message-author">@(isSelf ? "You" : ViewBag.ReceiverName)</div>
+                            <div class="message-text">@msg.MessageText</div>
+                            <div class="message-meta">
+                                <span class="message-time" title="@msg.SentDate.ToString("dd MMM yyyy, hh:mm:ss tt")">
+                                    @msg.SentDate.ToString("hh:mm tt")
+                                </span>
+                            </div>
+                        </div>
+                    </li>
+                }
+            </ul>
+        </div>
+
+        <div class="chat-composer">
+            <form id="privateMessageForm" class="chat-composer-form">
+                <input type="hidden" id="currentUserId" value="@ViewBag.UserId" />
+                <input type="hidden" id="receiverId" value="@ViewBag.ReceiverId" />
+                <input type="hidden" id="receiverName" value="@ViewBag.ReceiverName" />
+                <input type="text" id="messageInput" class="form-control" placeholder="Type a message..." required autocomplete="off" />
+                <button type="button" id="sendPrivateMessageBtn" class="btn btn-primary chat-send-btn">Send</button>
+            </form>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <script src="~/js/chat.js" asp-append-version="true"></script>
+}
